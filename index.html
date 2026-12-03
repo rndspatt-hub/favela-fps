@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Favela FPS — Operação Beco</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111;font-family:Arial,sans-serif;touch-action:none}canvas{display:block}#game{position:fixed;inset:0}#crosshair{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px;border:2px solid rgba(255,255,255,.75);border-radius:50%;pointer-events:none}#crosshair:after{content:"";position:absolute;width:4px;height:4px;background:white;left:8px;top:8px;border-radius:50%}.hud{position:absolute;color:white;text-shadow:2px 2px 3px #000;pointer-events:none}.top{left:20px;top:16px}.title{font-size:22px;font-weight:900}.stats{margin-top:8px;font-size:14px}.weapon{right:20px;top:18px;text-align:right}.ammo{font-size:28px;font-weight:900}.enemycount{position:absolute;left:50%;transform:translateX(-50%);top:18px;font-size:17px;font-weight:bold}.joystick{position:absolute;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.25);left:20px;bottom:20px}.stick{position:absolute;width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.45);left:34px;top:34px}.actions{position:absolute;right:18px;bottom:18px;width:220px;height:150px}.action{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(0,0,0,.38);color:white;font-weight:bold;touch-action:none}.reload{width:82px;height:82px;right:88px;bottom:0}.fire{width:106px;height:106px;right:0;bottom:45px;background:rgba(190,35,35,.42)}.action:active{transform:scale(.94)}#loading,#won,#lost{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:linear-gradient(135deg,#151a18,#4b3324);color:white}.hidden{display:none!important}#loading h1{font-size:28px;margin:4px}#loading p{font-size:12px;letter-spacing:2px}#won,#lost{background:rgba(0,0,0,.75)}.panel{background:rgba(20,20,20,.9);border:1px solid #666;padding:28px;border-radius:16px}button.restart{margin-top:15px;padding:13px 24px;border:0;border-radius:8px;background:#c4b05a;font-weight:bold;font-size:17px}@media(max-width:700px){.top{left:12px}.title{font-size:16px}.weapon{right:12px}.ammo{font-size:22px}.joystick{width:120px;height:120px}.actions{transform:scale(.82);transform-origin:bottom right}}
+</style>
+</head>
+<body>
+<div id="game"></div><div id="crosshair"></div>
+<div class="hud top"><div class="title">FAVELA FPS</div><div class="stats">OPERAÇÃO BECO<br>VIDA <b id="life">100</b></div></div>
+<div class="hud enemycount">INIMIGOS <b id="enemies">0</b></div>
+<div class="hud weapon"><div>FUZIL</div><div class="ammo"><span id="mag">30</span>/<span id="reserve">90</span></div></div>
+<div class="joystick" id="joystick"><div class="stick" id="stick"></div></div>
+<div class="actions"><button class="action reload" id="reload">RECARREGAR</button><button class="action fire" id="fire">ATIRAR</button></div>
+<div id="loading"><h1>FAVELA FPS</h1><h2>OPERAÇÃO BECO</h2><p>CARREGANDO...</p></div>
+<div id="won" class="hidden"><div class="panel"><h1>MISSÃO CONCLUÍDA</h1><p>Todos os inimigos foram eliminados.</p><button class="restart" onclick="location.reload()">JOGAR NOVAMENTE</button></div></div>
+<div id="lost" class="hidden"><div class="panel"><h1>MISSÃO FALHOU</h1><button class="restart" onclick="location.reload()">TENTAR NOVAMENTE</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const host=document.getElementById('game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9caeb1);scene.fog=new THREE.Fog(0x9caeb1,18,70);
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,100);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xfff4d6,0x38504a,2));const sun=new THREE.DirectionalLight(0xffe0af,3);sun.position.set(-15,30,10);sun.castShadow=true;scene.add(sun);
+function mat(c,rough=.8){return new THREE.MeshStandardMaterial({color:c,roughness:rough})}
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(80,80),mat(0x806e5a));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+// rua estreita e casas
+function wall(x,z,w,d,h,c){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,h/2,z);m.castShadow=m.receiveShadow=true;scene.add(m);return m}
+for(let i=-35;i<=35;i+=10){wall(-18,i,8,8,5,i%20===0?0x8f6a50:0xb18a64);wall(18,i,8,8,5,i%20===0?0x6f7d73:0x9d7b5c)}
+for(let z=-30;z<=30;z+=15){wall(-11,z,1,10,3,0x55645a);wall(11,z,1,10,3,0x6c5546)}
+for(let i=-30;i<=30;i+=10){wall(i,-35,8,1,5,0x7f6b59);wall(i,35,8,1,5,0x756251)}
+// detalhes urbanos
+for(let i=-30;i<=30;i+=12){for(const x of [-13,13]){const b=new THREE.Mesh(new THREE.BoxGeometry(.8,.8,.3),mat(i%24===0?0x182d3a:0x3b4a43));b.position.set(x,2.2,i);scene.add(b)}}
+for(let i=-25;i<=25;i+=10){for(const x of [-8,8]){const crate=new THREE.Mesh(new THREE.BoxGeometry(2,1.3,2),mat(0x65472e));crate.position.set(x,.65,i);crate.castShadow=true;scene.add(crate)}}
+const player={x:0,y:1.7,z:28,yaw:Math.PI};camera.position.set(player.x,player.y,player.z);camera.rotation.order='YXZ';
+function enemy(x,z){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.1,4,8),mat(0x292e2a));body.position.y=1.15;body.castShadow=true;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.38,12,8),mat(0x9a765a));head.position.y=2.3;head.castShadow=true;g.add(head);const gun=new THREE.Mesh(new THREE.BoxGeometry(.15,.15,.9),mat(0x171717));gun.position.set(.45,1.35,.35);g.add(gun);g.position.set(x,0,z);g.userData.hp=100;g.userData.cool=Math.random()*2;scene.add(g);return g}
+const enemies=[enemy(-5,-20),enemy(5,-26),enemy(-7,0),enemy(7,-8),enemy(0,-34),enemy(3,12)];
+let mag=30,reserve=90,life=100,fireHeld=false,reloading=false,lastShot=0;
+function updateEnemies(dt){for(const e of enemies){if(!e.parent)continue;const dx=player.x-e.position.x,dz=player.z-e.position.z,d=Math.sqrt(dx*dx+dz*dz);e.lookAt(player.x,1.2,player.z);e.userData.cool-=dt;if(d<18&&e.userData.cool<=0){life-=2;e.userData.cool=1+Math.random();if(life<=0)lose()}if(d>6&&d<28){e.position.x+=dx/d*dt*1.1;e.position.z+=dz/d*dt*1.1}}document.getElementById('enemies').textContent=enemies.filter(e=>e.parent).length}
+function shoot(){if(reloading||mag<=0)return;const now=performance.now();if(now-lastShot<110)return;lastShot=now;mag--;document.getElementById('mag').textContent=mag;const origin=new THREE.Vector3();camera.getWorldPosition(origin);const dir=new THREE.Vector3();camera.getWorldDirection(dir);const ray=new THREE.Raycaster(origin,dir,0,60);const hit=ray.intersectObjects(enemies.filter(e=>e.parent),true)[0];if(hit){let e=hit.object;while(e.parent&&e.parent!==scene)e=e.parent;if(e.userData.hp!==undefined){e.userData.hp-=34;if(e.userData.hp<=0){scene.remove(e);if(enemies.every(x=>!x.parent))win()}}}if(mag===0)setTimeout(reload,150)}
+function reload(){if(reloading||mag===30||reserve<=0)return;reloading=true;setTimeout(()=>{const need=30-mag,take=Math.min(need,reserve);mag+=take;reserve-=take;document.getElementById('mag').textContent=mag;document.getElementById('reserve').textContent=reserve;reloading=false},900)}
+function win(){document.getElementById('won').classList.remove('hidden')}function lose(){life=0;document.getElementById('life').textContent=0;document.getElementById('lost').classList.remove('hidden')}
+document.getElementById('reload').addEventListener('pointerdown',e=>{e.preventDefault();reload()});const fire=document.getElementById('fire');fire.addEventListener('pointerdown',e=>{e.preventDefault();fireHeld=true;shoot()});fire.addEventListener('pointerup',()=>fireHeld=false);fire.addEventListener('pointercancel',()=>fireHeld=false);
+// joystick
+const joy=document.getElementById('joystick'),stick=document.getElementById('stick');let joyId=null,jx=0,jy=0;joy.addEventListener('pointerdown',e=>{joyId=e.pointerId});joy.addEventListener('pointermove',e=>{if(e.pointerId!==joyId)return;const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),m=Math.min(len,42),a=Math.atan2(dy,dx);jx=Math.cos(a)*m/42;jy=Math.sin(a)*m/42;stick.style.transform=`translate(${jx*42}px,${jy*42}px)`});function joyEnd(){joyId=null;jx=jy=0;stick.style.transform=''}joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+// olhar arrastando fora dos controles
+let lookId=null,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;player.yaw-=dx*.004;camera.rotation.x-=dy*.003;camera.rotation.x=Math.max(-1.35,Math.min(1.35,camera.rotation.x));lastX=e.clientX;lastY=e.clientY});renderer.domElement.addEventListener('pointerup',()=>lookId=null);
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='r')reload()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);addEventListener('mousedown',e=>{if(e.button===0)shoot()});addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){player.yaw-=e.movementX*.002;camera.rotation.x-=e.movementY*.002;camera.rotation.x=Math.max(-1.35,Math.min(1.35,camera.rotation.x))}});renderer.domElement.addEventListener('click',()=>{if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock()});
+function animate(){requestAnimationFrame(animate);const dt=.016;if(fireHeld)shoot();let fx=(keys['w']?1:0)-(keys['s']?1:0)-jy,my=(keys['d']?1:0)-(keys['a']?1:0)+jx;const sin=Math.sin(player.yaw),cos=Math.cos(player.yaw);let vx=(cos*my+sin*fx)*.13,vz=(cos*fx-sin*my)*.13;if(jx||jy){vx=(-sin*jx+cos*(-jy))*.13;vz=(-cos*jx-sin*(-jy))*.13}player.x+=vx;player.z+=vz;player.x=Math.max(-8,Math.min(8,player.x));player.z=Math.max(-32,Math.min(31,player.z));camera.position.set(player.x,player.y,player.z);camera.rotation.y=player.yaw;updateEnemies(dt);document.getElementById('life').textContent=Math.max(0,life);renderer.render(scene,camera)}
+setTimeout(()=>document.getElementById('loading').classList.add('hidden'),700);animate();
+</script>
+</body></html>
